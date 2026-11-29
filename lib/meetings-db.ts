@@ -219,3 +219,28 @@ export async function deleteMeeting(id: number): Promise<boolean> {
 
   return rows.length > 0;
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: string;
+}
+
+export async function getUserByEmail(email: string): Promise<AuthUser | null> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const rows = await sql`
+    SELECT
+      id::text      AS "id",
+      name,
+      email,
+      password_hash AS "passwordHash",
+      role
+    FROM users
+    WHERE LOWER(email) = ${normalizedEmail}
+    LIMIT 1
+  `;
+
+  return (rows[0] as unknown as AuthUser) ?? null;
+}

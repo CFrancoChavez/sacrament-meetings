@@ -9,8 +9,16 @@ import NavLinks from '@/components/NavLinks';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sacrament Meeting Planner',
+  title: {
+    default: 'Sacrament Meeting Planner',
+    template: '%s | Sacrament Meeting Planner',
+  },
   description: 'Plan and view ward sacrament meeting agendas.',
+  openGraph: {
+    title: 'Sacrament Meeting Planner',
+    description: 'Plan and view ward sacrament meeting agendas.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({

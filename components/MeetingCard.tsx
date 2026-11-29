@@ -4,9 +4,10 @@ import { deleteMeeting } from '@/lib/actions';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
+  canManage?: boolean;
 }
 
-export default function MeetingCard({ meeting }: MeetingCardProps) {
+export default function MeetingCard({ meeting, canManage = false }: MeetingCardProps) {
   const badgeColors: Record<string, string> = {
     regular: 'bg-blue-100 text-blue-800 border-blue-200',
     testimony: 'bg-purple-100 text-purple-800 border-purple-200',
@@ -45,24 +46,26 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
           View Agenda &rarr;
         </Link>
 
-        <div className="flex gap-2">
-          <Link
-            href={`/meetings/${meeting.id}/edit`}
-            className="flex-1 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium py-1.5 px-3 rounded text-xs transition-colors"
-          >
-            Edit
-          </Link>
-
-          <form action={deleteMeetingWithId} className="flex-1">
-            <button
-              type="submit"
-              aria-label={`Delete meeting on ${meeting.date}`}
-              className="w-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-medium py-1.5 px-3 rounded text-xs transition-colors"
+        {canManage && (
+          <div className="flex gap-2">
+            <Link
+              href={`/meetings/${meeting.id}/edit`}
+              className="flex-1 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium py-1.5 px-3 rounded text-xs transition-colors"
             >
-              Delete
-            </button>
-          </form>
-        </div>
+              Edit
+            </Link>
+
+            <form action={deleteMeetingWithId} className="flex-1">
+              <button
+                type="submit"
+                aria-label={`Delete meeting on ${meeting.date}`}
+                className="w-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-medium py-1.5 px-3 rounded text-xs transition-colors"
+              >
+                Delete
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );

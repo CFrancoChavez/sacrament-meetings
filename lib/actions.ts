@@ -3,6 +3,8 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { auth, signIn } from '@/auth';
+import { AuthError } from 'next-auth';
 import {
   addMeeting,
   updateMeeting as updateMeetingInDb,
@@ -67,6 +69,14 @@ export type MeetingFormState = {
   message?: string | null;
 };
 
+async function requireLeaderSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error('Not authenticated');
+  }
+  return session;
+}
+
 function parseLines(raw?: string): string[] {
   if (!raw) return [];
   return raw
@@ -116,6 +126,8 @@ export async function createMeeting(
   formData: FormData
 ): Promise<MeetingFormState> {
   void prevState;
+  await requireLeaderSession();
+
   const validatedFields = MeetingFormSchema.safeParse(extractPayload(formData));
 
   if (!validatedFields.success) {
@@ -167,6 +179,8 @@ export async function updateMeeting(
   formData: FormData
 ): Promise<MeetingFormState> {
   void prevState;
+  await requireLeaderSession();
+
   const validatedFields = MeetingFormSchema.safeParse(extractPayload(formData));
 
   if (!validatedFields.success) {
@@ -214,12 +228,37 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: number): Promise<void> {
-  try {
-    await deleteMeetingInDb(id);
-  } catch (error) {
-    console.error('Database Error in deleteMeeting:', error);
-    throw new Error('Failed to delete sacrament meeting. Please try again.');
+  const session = await auth();
+  if (!session?.user) {
+    console.error('Unauthorized attempt to delete meeting:', id);
+    return;
   }
 
-  revalidatePath('/meetings');
+  try {
+    await deleteMeetingInDb(id);
+    revalidatePath('/meetings');
+  } catch (error) {
+    console.error('Database Error in deleteMeeting:', error);
+  }
+}
+
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData
+): Promise<string | undefined> {
+  void _prevState;
+  try {
+    await signIn('credentials', formData);
+    return undefined;
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid email or password.';
+        default:
+          return 'Something went wrong while signing in.';
+      }
+    }
+    throw error;
+  }
 }
